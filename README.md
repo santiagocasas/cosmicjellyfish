@@ -29,7 +29,7 @@
 ## Validation data
 
 Published validation results, posterior chains and HPC workflows live in the
-public [cjfp-data repository on DagsHub](https://dagshub.com/santiagocasas/cjfp-data).
+public [cjfp-data repository on HuggingFace](https://huggingface.co/datasets/santicas/cjfp-data).
 See the [download and workflow guide](https://www.santicasas.space/cosmicjellyfish/docs/validation_data.html)
 for targeted DVC downloads and instructions to run the comparisons.
 
