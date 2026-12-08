@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Added
+
+- Agent skill `skills/cosmicjellyfish-internals/SKILL.md` describing the package internals
+  (survey-file loading and registration, n(z) and photo-z, systematics status, Fisher machinery,
+  GCsp, tests and docs).
+
 ### Fixed
 
 - The eNLA luminosity-ratio interpolation (`Nuisance.luminosity_ratio`) no longer raises outside
