@@ -20,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to the DC1 `challenge1.nz` (exact match, so no n(z) table loader is needed).
 - `roman-photo`, `roman-spectro` and `roman-combined` cases in
   `scripts/validation/run_survey_forecasts.py`.
+- Roman section in the survey validation docs page (`docs/source/survey_validation.md`): survey
+  names, flags, minimal examples, scale overrides, ready-made cases and limitations, with the
+  HLIS n(z) figure from `scripts/validation/plot_roman_nz.py`.
 
 ### Fixed
 

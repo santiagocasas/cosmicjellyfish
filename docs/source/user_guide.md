@@ -14,8 +14,11 @@ Reference-style guides for using `cosmicjellyfish` beyond the first forecast.
   Fisher approximation.
 - {doc}`cmb_benchmarks`: CMB observables, shipped experiment specifications and the
   smoke-test script.
-- {doc}`survey_validation`: DESI, Rubin/LSST, SKAO and Planck-like forecasts, the migrated
-  historical specifications and their validation against the independent reference recipes.
+- {doc}`survey_validation`: DESI, Rubin/LSST, SKAO, Roman and Planck-like forecasts, the migrated
+  historical specifications and their validation against the independent reference recipes,
+  plus how to run the Roman forecasts.
+- {doc}`validation_data`: the cjfp-data repository with validation data, examples, and the
+  commands to reproduce the published campaigns.
 
 ```{toctree}
 :maxdepth: 1
@@ -29,4 +32,5 @@ gcsp_intermediate
 likelihood_sampling
 cmb_benchmarks
 survey_validation
+validation_data
 ```
