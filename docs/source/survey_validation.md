@@ -1,4 +1,4 @@
-# Survey validation: DESI, Rubin/LSST, SKAO and Planck
+# Survey validation: DESI, Rubin/LSST, SKAO, Roman and Planck
 
 `cosmicjellyfish` was built and validated for the Euclid forecast recipe. This page
 documents a second, deliberately conservative validation: the same machinery is applied to
@@ -305,6 +305,159 @@ marginalised 1-sigma values.
 :width: 100%
 :align: center
 ```
+
+(roman-surveys)=
+## Roman: running the HLIS and HLSS forecasts
+
+`cosmicjellyfish` ships two Nancy Grace Roman Space Telescope survey specifications, one for the
+photometric (3x2pt) probe and one for the spectroscopic (galaxy clustering) probe. They are used
+exactly like the Euclid defaults, with `surveyName="Roman"`.
+
+### Survey files and names
+
+| Probe | Observables | Specification name (`survey_name_*`) | Setup |
+| --- | --- | --- | --- |
+| Photometric | `["GCph", "WL"]` | `Roman-Photometric-HLIS-Medium-DC1` | HLIS Medium, Data Challenge 1 (Cao et al. 2026) |
+| Spectroscopic | `["GCsp"]` | `Roman-Spectroscopic-HLSS-Wang22` | HLSS H-alpha + [OIII] (Wang et al. 2022) |
+
+Both files live in `cosmicjellyfish/configs/other_survey_specifications/`. All survey numbers
+(area, number density, bins, bias, `lmax`, `kmax`, ...) are read from these YAML files, so open
+them to see the exact values and their provenance.
+
+Things to know about the photometric file:
+
+- The DC1 tomographic n(z) is reproduced by the built-in Smail + photo-z model, so no external
+  n(z) table is needed. `scripts/validation/fit_roman_dc1_nz.py` documents the fit.
+- The bias is one explicit value per bin (`generate_bias_keys: false`), and the intrinsic
+  alignment uses the eNLA model with the DC1 amplitude and redshift evolution.
+- There are no photo-z shift or shear-bias nuisance parameters yet.
+
+### Options and flags
+
+| Option / argument | Value for Roman | Meaning |
+| --- | --- | --- |
+| `surveyName` | `"Roman"` | Registers the survey; loads the photometric and the spectroscopic file. |
+| `survey_name_photo` | `"Roman-Photometric-HLIS-Medium-DC1"` or `False` | Photometric specification; `False` skips the photometric file. |
+| `survey_name_spectro` | `"Roman-Spectroscopic-HLSS-Wang22"` or `False` | Spectroscopic specification; `False` skips the spectroscopic file. |
+| `observables` | `["GCph", "WL"]`, `["GCsp"]` | Probes to compute. |
+| `specifications` | e.g. `{"lmax_WL": 1500}` | Overrides any key of the survey YAML after loading. |
+
+```{warning}
+`surveyName="Roman"` only selects the loader. If `survey_name_photo` or `survey_name_spectro`
+is not passed, the Euclid default file is loaded for that probe. Always pass both, using `False`
+for the probe you do not need.
+```
+
+### Minimal example
+
+```python
+from cosmicjellyfish.analysis.fisher_operations import marginalise
+from cosmicjellyfish.fishermatrix.cosmicfish import FisherMatrix
+
+cosmo = {"Omegam": 0.002, "Omegab": 0.002, "h": 0.002, "ns": 0.002, "sigma8": 0.002}
+common = {"code": "symbolic", "nonlinear": True, "feedback": 0, "derivatives": "3PT"}
+
+photo = FisherMatrix(
+    options={
+        **common,
+        "survey_name_photo": "Roman-Photometric-HLIS-Medium-DC1",
+        "survey_name_spectro": False,
+    },
+    observables=["GCph", "WL"],
+    freepars=cosmo,  # free cosmological parameters and their relative steps
+    surveyName="Roman",
+).compute()
+
+spectro = FisherMatrix(
+    options={
+        **common,
+        "survey_name_photo": False,
+        "survey_name_spectro": "Roman-Spectroscopic-HLSS-Wang22",
+    },
+    observables=["GCsp"],
+    freepars=cosmo,
+    surveyName="Roman",
+).compute()
+
+print(marginalise(photo, list(cosmo)).get_confidence_bounds())
+```
+
+`compute()` returns a `fisher_matrix` object that also contains the nuisance parameters
+(per-bin bias, intrinsic alignment, spectroscopic bias). `marginalise` keeps the listed
+parameters and marginalises over the rest. Photometric and spectroscopic matrices of the same
+survey are combined with `photo + spectro` (the Euclid convention: the cross-covariance
+between the two probes is neglected).
+
+### Changing the scales
+
+Any YAML key can be overridden through `specifications`, which is how to compare Roman and
+Euclid at the same scales:
+
+```python
+FisherMatrix(
+    options={**common, "survey_name_photo": "Roman-Photometric-HLIS-Medium-DC1",
+             "survey_name_spectro": False},
+    observables=["GCph", "WL"],
+    freepars=cosmo,
+    surveyName="Roman",
+    specifications={"lmax_GCph": 750, "lmax_WL": 1500},  # Euclid-pessimistic scales
+)
+```
+
+The photometric file uses `lmin_GCph/lmax_GCph` and `lmin_WL/lmax_WL`; the spectroscopic file
+uses `kmin_GCsp` and `kmax_GCsp`.
+
+### Ready-made cases
+
+`scripts/validation/run_survey_forecasts.py` contains all Roman and Euclid cases used in the
+comparison notebook (`--list` prints them):
+
+```bash
+uv run python scripts/validation/run_survey_forecasts.py --list
+uv run python scripts/validation/run_survey_forecasts.py --case roman-photo
+uv run python scripts/validation/run_survey_forecasts.py --case roman-spectro
+uv run python scripts/validation/run_survey_forecasts.py --case roman-photo --model w0waCDM
+```
+
+| Case | Description |
+| --- | --- |
+| `roman-photo`, `roman-spectro`, `roman-combined` | Roman at its native scales; the combination adds the two Fisher matrices. |
+| `roman-photo-ell-euclid` | Roman photometric at the Euclid-pessimistic `ell` range. |
+| `roman-spectro-k-euclid` | Roman spectroscopic with the Euclid `kmin` and `kmax`. |
+| `euclid-photo-ell4000`, `euclid-photo-ell-matched` | Euclid photometric at the Roman `ell` range, and at the Euclid range with Roman's `lmin`. |
+
+The harness fiducial cosmology is `Omegam=0.32`, `Omegab=0.05`, `h=0.67`, `ns=0.96`,
+`sigma8=0.822`, `mnu=0.06`. The spectroscopic file follows Wang et al. (2022), who use the UNIT
+cosmology; pass `fiducialpars` with that cosmology when you compare against their Table 3.
+
+### Roman versus Euclid notebook
+
+`notebooks/10-Roman-vs-Euclid.ipynb` runs (or loads, per cell switch) the photometric,
+spectroscopic and joint forecasts for both surveys at native and matched scales, for LCDM and
+w0waCDM, and draws the contours with a shared axis range. The saved Fisher matrices are in the
+`validation/roman_vs_euclid/` folder of the `santicas/cjfp-data` dataset on Hugging Face.
+
+### Tomographic n(z)
+
+The figure below is made by `scripts/validation/plot_roman_nz.py`, which builds the curves with
+the library's `GalaxyPhotoDist` from the YAML file.
+
+```{image} _static/roman/roman_hlis_nz.png
+:alt: Roman HLIS Medium DC1 tomographic redshift distributions
+:width: 80%
+```
+
+### Current limitations
+
+- Gaussian covariance only (no super-sample or non-Gaussian terms), full cross-bin angular
+  clustering, and no GGL pair exclusions, so the forecasts are not yet a reproduction of the
+  Fisher numbers of Cao et al. (2026).
+- No per-bin photo-z shifts or multiplicative shear biases, and no Gaussian priors on nuisance
+  parameters.
+- The intrinsic-alignment redshift pivot of the DC1 analysis is not verified against the
+  CosmoLike code.
+- The spectroscopic number counts come from Tables 1 and 2 of Wang et al. (2022) with the 0.6
+  observational efficiency applied; the HLWAS wide-area variants are not shipped yet.
 
 ## Reading the numbers
 

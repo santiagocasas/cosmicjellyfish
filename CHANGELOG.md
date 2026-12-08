@@ -7,11 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Added
+
+- Roman survey specifications `Roman-Photometric-HLIS-Medium-DC1` (3x2pt, HLIS Medium, Data
+  Challenge 1) and `Roman-Spectroscopic-HLSS-Wang22` (HLSS H-alpha + [OIII], with 0.6
+  efficiency); `surveyName="Roman"` is now registered and loads them like the Euclid defaults.
+  `notebooks/10-Roman-vs-Euclid.ipynb` compares Roman and Euclid (photo, spectro, joint, same
+  ell range, w0waCDM); each forecast cell can run the Fisher or load the saved matrix. The
+  `scripts/validation/run_survey_forecasts.py` harness gained `build_fisher`,
+  `compute_case_fisher` and `load_case_fisher`.
+- `scripts/validation/fit_roman_dc1_nz.py`: fits the built-in Smail + two-Gaussian photo-z model
+  to the DC1 `challenge1.nz` (exact match, so no n(z) table loader is needed).
+- `roman-photo`, `roman-spectro` and `roman-combined` cases in
+  `scripts/validation/run_survey_forecasts.py`.
+- Roman section in the survey validation docs page (`docs/source/survey_validation.md`): survey
+  names, flags, minimal examples, scale overrides, ready-made cases and limitations, with the
+  HLIS n(z) figure from `scripts/validation/plot_roman_nz.py`.
+
 ### Fixed
 
 - The eNLA luminosity-ratio interpolation (`Nuisance.luminosity_ratio`) no longer raises outside
   the tabulated range (0.001 to 4.1); it clamps to the end values. Previously any photometric
   survey with a last bin edge above z = 3.1 failed, because the IA grid extends one unit beyond it.
+- Spectroscopic (GCsp) Fisher runs no longer print progress messages at `feedback = 0`: the
+  "Computing derivatives", "Computing Derivs" and "Fiducial cosmology could not be loaded" prints
+  in `spectro_cov.py` and `spectro_obs.py` are gated on `feedback > 0`, and "Entering veff_XC term"
+  on `feedback > 2`, as the photometric code already does.
 
 ## [v2.1.0](https://github.com/santiagocasas/cosmicjellyfish/releases/tag/v2.1.0) - 2026-11-27
 

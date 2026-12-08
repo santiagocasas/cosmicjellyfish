@@ -8,6 +8,7 @@
 !docs/source/_static/likelihood_validation/*.png
 !docs/source/_static/ns_response/*.png
 !docs/source/_static/survey_validation/*.png
+!docs/source/_static/roman/*.png
 # The five figures cited by the JOSS paper (the scripts in paper/scripts regenerate 1, 2, 4 and 5).
 !paper/figures/fig1_euclid_probes.png
 !paper/figures/fig2_autodiff_ratios.png

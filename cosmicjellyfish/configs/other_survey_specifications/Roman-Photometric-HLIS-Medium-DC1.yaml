@@ -1,0 +1,71 @@
+specifications:
+  # Nancy Grace Roman Space Telescope, High Latitude Imaging Survey (HLIS) Medium tier,
+  # configured as the CosmoLike Data Challenge 1 (DC1) of Cao et al. 2026 (ApJ 1010, 21;
+  # arXiv:2601.00438), i.e. the 3x2pt Fourier-space setup. Lenses = sources.
+  #
+  # Survey geometry (ROTAC 2025, arXiv:2505.10574, App. C.1): 2415 deg^2, n_eff = 41.3 arcmin^-2
+  # in total, 8 equal-number tomographic bins (5.1625 arcmin^-2 per bin), sigma_eps = 0.26.
+  #
+  # n(z): the DC1 table `challenge1.nz` is reproduced to ~1e-13 by the built-in model
+  # (Smail with z0 = 0.166, ngamma = 0.721, Gaussian photo-z sigma = 0.05 (1+z), free bin
+  # edges; see scripts/validation/fit_roman_dc1_nz.py), so no table loader is required.
+  #
+  # Fiducial nuisances follow Cao et al. 2026 (galaxy bias per bin, NLA IA with A_IA = 0.6061,
+  # eta_IA = -1.515). The IA pivot redshift is NOT stated in the paper: `pivot_z_IA` is a
+  # global setting (default 0) and has not been matched to the CosmoLike convention yet.
+  # betaIA = 0 switches off the luminosity-ratio term, i.e. plain NLA.
+  # Per-bin photo-z shifts and multiplicative shear bias are not part of this file yet.
+  # References: Cao2026_RomanHLIS3x2, ROTAC2025, RomanDC1_repo (see roman_references.bib).
+  'z_bins_GCph': [0.001, 0.43, 0.64, 0.84, 1.06, 1.31, 1.64, 2.17, 4.0]
+  'z_bins_WL': [0.001, 0.43, 0.64, 0.84, 1.06, 1.31, 1.64, 2.17, 4.0]
+  'zm': 0.23476  # z0 = zm / sqrt(2) = 0.166
+  'ngamma': 0.721
+  'ngal_sqarmin': 41.3  # lens = source, shared by GCph and WL
+  photo_z_params:
+    'fout': 0.0
+    'co': 1
+    'cb': 1
+    'sigma_o': 0.05
+    'sigma_b': 0.05
+    'zo': 0.0
+    'zb': 0.0
+  'fsky_GCph': 0.05854  # 2415 deg^2
+  'fsky_WL': 0.05854
+  'lmax_GCph': 4000
+  'lmin_GCph': 30
+  'ellipt_error': 0.26
+  'lmax_WL': 4000
+  'lmin_WL': 30
+  'kmax': 30.
+  'vary_ph_bias': 0.06
+  'vary_IA_pars':
+    AIA: 0.035
+    etaIA: 0.035
+  ph_bias_model: 'binned'
+  ph_bias_parametrization:
+    binned:
+      keystr: 'b'
+      generate_bias_keys: false
+      b1: 1.18
+      b2: 1.40
+      b3: 1.55
+      b4: 1.71
+      b5: 1.90
+      b6: 2.15
+      b7: 2.52
+      b8: 3.44
+    binned_constant:
+      keystr: 'b'
+      generate_bias_keys: true
+    sqrt:
+      b0: 1.0
+    flagship:
+      A: 1.0
+      B: 2.5
+      C: 2.8
+      D: 1.6
+  IA_params:
+    IA_model: 'eNLA'
+    AIA: 0.6061
+    betaIA: 0.0
+    etaIA: -1.515
