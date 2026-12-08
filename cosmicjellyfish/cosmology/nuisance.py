@@ -214,11 +214,19 @@ class Nuisance:
             - <L(z)> is the mean luminosity at redshift z
             - L*(z) is the characteristic luminosity at redshift z
         - Uses linear interpolation between data points
+        - Outside the tabulated range (0.001 <= z <= 4.1) the end values are used, so surveys with
+          bins reaching z > 3.1 (the IA grid extends one unit beyond the last bin edge) do not fail
         """
         try:
             # Lumratio file for IA
             lum = np.loadtxt(os.path.join(self.extdir, "lumratio_file.dat"))
-            lumratio = interp1d(lum[:, 0], lum[:, 1], kind="linear")
+            lumratio = interp1d(
+                lum[:, 0],
+                lum[:, 1],
+                kind="linear",
+                bounds_error=False,
+                fill_value=(lum[0, 1], lum[-1, 1]),
+            )
         except (FileNotFoundError, OSError) as e:
             logger.warning(f"Could not load luminosity ratio file: {e}. Using default value of 1.0")
 

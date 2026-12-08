@@ -53,6 +53,14 @@ def test_luminosity_ratio_missing_file_returns_unity():
     np.testing.assert_allclose(nuisance.lumratio(np.array([0.2, 0.4])), np.ones(2))
 
 
+def test_luminosity_ratio_clamps_outside_tabulated_range(tmp_path):
+    np.savetxt(tmp_path / "lumratio_file.dat", np.array([[0.001, 0.5], [1.0, 1.0], [4.1, 3.0]]))
+    config = _make_config(["WL"])
+    config.settings["external_data_dir"] = str(tmp_path)
+    nuisance = Nuisance(configuration=config)
+    np.testing.assert_allclose(nuisance.lumratio(np.array([0.0, 1.0, 5.0])), [0.5, 1.0, 3.0])
+
+
 def test_gcph_bias_binned_model_clips_out_of_range():
     nuisance = Nuisance(configuration=_make_config(["GCph"]))
     bfunc = nuisance.gcph_bias({"bias_model": "binned", "b1": 1.2, "b2": 1.8})
