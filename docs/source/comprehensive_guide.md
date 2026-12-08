@@ -99,6 +99,8 @@ can be selected by name alone.
 | `DESI-BGS-SKAOPaper` | DESI Bright Galaxy Survey `GCsp`: 14000 deg², 5 bins 0.0-0.5. |
 | `DESI-ELG-SKAOPaper` | DESI Emission Line Galaxies `GCsp`: 14000 deg², 11 bins 0.6-1.7. |
 | `DESI-BGS-Validation2023`, `DESI-LRG-Validation2023`, `DESI-ELG-Validation2023`, `DESI-QSO-Validation2023` | Updated DESI `GCsp` tracers from Table 7 of the DESI validation paper (arXiv:2306.06307): BGS 0.0-0.4, LRG 0.4-1.1, ELG 1.1-1.6, quasars 1.6-2.1, bias `A/D(z)`. See [Survey validation](survey_validation.md). |
+| `Roman-Photometric-HLIS-Medium-DC1` | Roman HLIS Medium 3x2pt, Data Challenge 1 setup (Cao et al. 2026): 2415 deg², 8 equal-number bins, 41.3 arcmin⁻², `lmax` 4000, explicit per-bin bias, NLA IA. The DC1 n(z) is reproduced exactly by the built-in Smail model. Load with `surveyName="Roman"`. |
+| `Roman-Spectroscopic-HLSS-Wang22` | Roman HLSS `GCsp` (Wang et al. 2022): 2000 deg², H-alpha and [OIII], 6 bins 1.0-3.0, 0.6 observational efficiency, `kmax` 0.25 h/Mpc. Use the UNIT fiducial cosmology to compare with Table 3 of the paper. |
 | `Rubin-Photometric-SKAOPaper` | Rubin/LSST photometric: `lmax` 1500/5000, `fsky` 0.33/0.35. |
 | `SKAO-Photometric-SKAOPaper` | SKAO photometric with the paper-era `lmax` 1500/5000. |
 | `SKAO-Spectroscopic-SKAOPaper` | SKAO HI `GCsp` with the full set of five shot-noise keys. |

@@ -26,11 +26,13 @@ SPECTRO_FILES = [
     "DESI-LRG-Validation2023",
     "DESI-ELG-Validation2023",
     "DESI-QSO-Validation2023",
+    "Roman-Spectroscopic-HLSS-Wang22",
 ]
 
 PHOTO_FILES = [
     "Rubin-Photometric-SKAOPaper",
     "SKAO-Photometric-SKAOPaper",
+    "Roman-Photometric-HLIS-Medium-DC1",
 ]
 
 IM_FILES = [
@@ -215,3 +217,33 @@ def test_legacy_desi_specs_are_untouched_by_the_2023_set():
     assert len(bgs["z_bins_sp"]) == 5 and len(elg["z_bins_sp"]) == 11
     assert bgs["sp_bias_parametrization"]["linear"]["bg_1"] == pytest.approx(1.364, abs=1e-3)
     assert elg["sp_bias_parametrization"]["linear"]["bg_1"] == pytest.approx(1.019, abs=1e-3)
+
+
+def test_roman_hlis_dc1_has_explicit_bias_per_bin():
+    specs = _load("Roman-Photometric-HLIS-Medium-DC1")
+    nbins = len(specs["z_bins_GCph"]) - 1
+    assert nbins == 8
+    assert specs["z_bins_GCph"] == specs["z_bins_WL"]
+    binned = specs["ph_bias_parametrization"]["binned"]
+    assert binned["generate_bias_keys"] is False
+    bias = [binned[f"b{i}"] for i in range(1, nbins + 1)]
+    assert bias == sorted(bias)
+    assert specs["IA_params"]["betaIA"] == 0.0
+    assert specs["fsky_GCph"] == pytest.approx(2415 / 41252.96, rel=1e-3)
+
+
+def test_roman_hlss_wang22_efficiency_and_bias():
+    specs = _load("Roman-Spectroscopic-HLSS-Wang22")
+    bins = specs["z_bins_sp"]
+    assert len(bins) == 6
+    # Halpha (1 < z < 2) + [OIII] (2 < z < 3) integrated counts per deg^2 incl. 0.6 efficiency
+    counts = (
+        sum(specs["dndOmegadz"][i] * (bins[i][1] - bins[i][0]) for i in bins)
+        * specs["area_survey_spectro"]
+    )
+    assert counts == pytest.approx(0.6 * (11122 + 743) * 2000, rel=0.01)
+    lnb = specs["sp_bias_parametrization"]["linear_log"]
+    for i, (lo, hi) in bins.items():
+        zc = 0.5 * (lo + hi)
+        expected = 0.9 * zc + 0.5 if zc < 2.0 else zc + 0.5
+        assert np.exp(lnb[f"lnbg_{i}"]) == pytest.approx(expected, abs=1e-3)

@@ -35,6 +35,7 @@ import yaml
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT))
 
+from cosmicjellyfish.analysis.fisher_matrix import fisher_matrix  # noqa: E402
 from cosmicjellyfish.analysis.fisher_operations import marginalise  # noqa: E402
 from cosmicjellyfish.fishermatrix.cosmicfish import FisherMatrix  # noqa: E402
 
@@ -63,6 +64,11 @@ BASE_OPTIONS = {
 }
 
 
+MATCHED_ELL_ROMAN = {"lmin_GCph": 30, "lmax_GCph": 4000, "lmin_WL": 30, "lmax_WL": 4000}
+MATCHED_ELL_EUCLID = {"lmin_GCph": 30, "lmax_GCph": 750, "lmin_WL": 30, "lmax_WL": 1500}
+MATCHED_K_EUCLID = {"kmin_GCsp": 0.001, "kmax_GCsp": 0.25}
+
+
 @dataclass(frozen=True)
 class ForecastCase:
     """One survey/probe combination to run."""
@@ -73,6 +79,7 @@ class ForecastCase:
     observables: tuple[str, ...]
     options: dict = field(default_factory=dict)
     note: str = ""
+    specifications: dict = field(default_factory=dict)
 
 
 CASES: dict[str, ForecastCase] = {
@@ -97,6 +104,68 @@ CASES: dict[str, ForecastCase] = {
         survey="Euclid",
         observables=("GCsp",),
         note="shipped Euclid-Spectroscopic-ISTF-Pessimistic",
+    ),
+    "roman-photo": ForecastCase(
+        name="roman-photo",
+        label="Roman HLIS Medium DC1 (GCph+WL)",
+        survey="Roman",
+        observables=("GCph", "WL"),
+        options={
+            "survey_name_photo": "Roman-Photometric-HLIS-Medium-DC1",
+            "survey_name_spectro": False,
+        },
+        note="2415 deg2, 8 bins, n_eff 41.3 arcmin^-2; no Dz/m systematics yet",
+    ),
+    "roman-spectro": ForecastCase(
+        name="roman-spectro",
+        label="Roman HLSS Wang22 (GCsp)",
+        survey="Roman",
+        observables=("GCsp",),
+        options={
+            "survey_name_spectro": "Roman-Spectroscopic-HLSS-Wang22",
+            "survey_name_photo": False,
+        },
+        note="2000 deg2, f>8.5e-17, efficiency 0.6, Halpha + [OIII], 1 < z < 3",
+    ),
+    "roman-spectro-k-euclid": ForecastCase(
+        name="roman-spectro-k-euclid",
+        label="Roman HLSS Wang22, Euclid k range (0.001-0.25)",
+        survey="Roman",
+        observables=("GCsp",),
+        options={
+            "survey_name_spectro": "Roman-Spectroscopic-HLSS-Wang22",
+            "survey_name_photo": False,
+        },
+        specifications=dict(MATCHED_K_EUCLID),
+        note="Roman HLSS with the Euclid-ISTF-Pessimistic kmin and kmax (Wang22 file: kmin 0.02)",
+    ),
+    "euclid-photo-ell4000": ForecastCase(
+        name="euclid-photo-ell4000",
+        label="Euclid photometric, Roman ell range (30-4000)",
+        survey="Euclid",
+        observables=("GCph", "WL"),
+        specifications=dict(MATCHED_ELL_ROMAN),
+        note="Euclid-ISTF-Pessimistic with lmin 30 and lmax 4000 for GCph and WL",
+    ),
+    "roman-photo-ell-euclid": ForecastCase(
+        name="roman-photo-ell-euclid",
+        label="Roman HLIS DC1, Euclid ell range (30; 750/1500)",
+        survey="Roman",
+        observables=("GCph", "WL"),
+        options={
+            "survey_name_photo": "Roman-Photometric-HLIS-Medium-DC1",
+            "survey_name_spectro": False,
+        },
+        specifications=dict(MATCHED_ELL_EUCLID),
+        note="Roman DC1 with lmin 30, lmax_GCph 750 and lmax_WL 1500",
+    ),
+    "euclid-photo-ell-matched": ForecastCase(
+        name="euclid-photo-ell-matched",
+        label="Euclid photometric, lmin 30; 750/1500",
+        survey="Euclid",
+        observables=("GCph", "WL"),
+        specifications=dict(MATCHED_ELL_EUCLID),
+        note="Euclid-ISTF-Pessimistic with lmin 30 (lmax unchanged) to pair with Roman",
     ),
     "desi-bgs": ForecastCase(
         name="desi-bgs",
@@ -205,6 +274,7 @@ COMBINATIONS: dict[str, tuple[str, ...]] = {
     "desi-combined": ("desi-bgs", "desi-elg"),
     "desi2023-combined": ("desi2023-bgs", "desi2023-lrg", "desi2023-elg", "desi2023-qso"),
     "euclid-combined": ("euclid-photo", "euclid-spectro"),
+    "roman-combined": ("roman-photo", "roman-spectro"),
 }
 
 
@@ -288,12 +358,19 @@ def _environment() -> dict:
     }
 
 
-def run_case(case: ForecastCase, model: str, output_dir: Path) -> dict:
-    """Run one forecast and return the marginalised errors."""
+def _outroot(case: ForecastCase, model: str) -> str:
+    return f"survey_forecast_{model.lower()}_{case.name.replace('-', '_')}"
+
+
+def build_fisher(case: ForecastCase, model: str, output_dir: Path) -> FisherMatrix:
+    """Configure (but do not compute) the ``FisherMatrix`` of one case.
+
+    The Fisher matrix files are written by ``compute()`` to ``<output_dir>/fishers``.
+    """
     options = dict(BASE_OPTIONS)
     options["cosmo_model"] = model
     options["results_dir"] = str(output_dir / "fishers")
-    options["outroot"] = f"survey_forecast_{model.lower()}_{case.name.replace('-', '_')}"
+    options["outroot"] = _outroot(case, model)
     options.update(case.options)
     if case.survey == "Planck":
         options["camb_config_yaml"] = str(_camb_cmb_yaml(output_dir))
@@ -303,16 +380,46 @@ def run_case(case: ForecastCase, model: str, output_dir: Path) -> dict:
     fiducial = dict(COMMON_FIDUCIAL)
     if model == "w0waCDM":
         fiducial.update({"w0": -1.0, "wa": 0.0})
-    freepars = _free_parameters(model)
-    start = time.perf_counter()
-    fisher = FisherMatrix(
+    return FisherMatrix(
         options=options,
         observables=list(case.observables),
-        freepars=freepars,
+        freepars=_free_parameters(model),
         fiducialpars=fiducial,
         surveyName=case.survey,
         cosmoModel=model,
+        specifications=dict(case.specifications),
     )
+
+
+def compute_case_fisher(case: ForecastCase, model: str, output_dir: Path) -> fisher_matrix:
+    """Compute the full Fisher matrix (cosmology + nuisances) of one case and write it to disk."""
+    return build_fisher(case, model, output_dir).compute()
+
+
+def case_fisher_file(case: ForecastCase, model: str, output_dir: Path) -> Path:
+    """Path of the Fisher matrix file written by a previous run of ``case``."""
+    folder = output_dir / "fishers"
+    observables = "".join(case.observables)
+    pattern = f"CosmicFish_v*_{_outroot(case, model)}_{observables}*_FM.txt"
+    matches = sorted(folder.glob(pattern))
+    if not matches:
+        raise FileNotFoundError(
+            f"No Fisher matrix for {case.name!r} ({model}) in {folder}; "
+            "run it first (e.g. set the run switch of the notebook cell to True)."
+        )
+    return matches[-1]
+
+
+def load_case_fisher(case: ForecastCase, model: str, output_dir: Path) -> fisher_matrix:
+    """Load the full Fisher matrix of a case that was computed before."""
+    return fisher_matrix(file_name=str(case_fisher_file(case, model, output_dir)))
+
+
+def run_case(case: ForecastCase, model: str, output_dir: Path) -> dict:
+    """Run one forecast and return the marginalised errors."""
+    freepars = _free_parameters(model)
+    start = time.perf_counter()
+    fisher = build_fisher(case, model, output_dir)
     matrix = fisher.compute()
     elapsed = time.perf_counter() - start
 

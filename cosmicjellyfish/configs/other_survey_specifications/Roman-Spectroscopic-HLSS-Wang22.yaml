@@ -1,0 +1,60 @@
+specifications:
+  # Nancy Grace Roman Space Telescope, High Latitude Spectroscopic Survey (HLSS), reference
+  # survey of Wang et al. 2022 (ApJ 928, 1; arXiv:2110.01829): 2000 deg^2, line-flux limit
+  # 8.5e-17 erg/s/cm^2, dust model A_V = 1.65, observing efficiency 0.6.
+  # References: Wang2022_RomanHLSS, Zhai2021b_ELGbias, Pozzetti2016_Halpha.
+  #
+  # dndOmegadz [deg^-2 per unit z] = 0.6 x (mean of the dz = 0.1 rows of Wang et al. 2022
+  # Tables 1 and 2 over each bin). The tabulated counts EXCLUDE the observing efficiency, so the
+  # 0.6 is applied here. Halpha is used for 1 < z < 2 (Table 1) and [OIII] for 2 < z < 3
+  # (Table 2), giving ~13.3e6 Halpha + 0.89e6 [OIII] galaxies in the footprint.
+  # Linear bias at the bin centre: b = 0.9 z + 0.5 (Halpha), b = z + 0.5 ([OIII]).
+  # Redshift errors sigma_z = 0.001 (1 + z). The Fisher-forecast fiducial cosmology of Wang et
+  # al. 2022 is UNIT (Om = 0.3089, h = 0.6774, ns = 0.9667, sigma8 = 0.814); pass it through
+  # `fiducialpars` when validating against their Table 3.
+  'spec_sigma_dz': 0.001
+  'spec_sigma_dz_type': 'z-dependent'
+  'area_survey_spectro': 2000
+  'kmax_GCsp': 0.25
+  'kmin_GCsp': 0.02
+  'z_bins_sp':
+    1: [1.0, 1.2]
+    2: [1.2, 1.4]
+    3: [1.4, 1.6]
+    4: [1.6, 2.0]
+    5: [2.0, 2.4]
+    6: [2.4, 3.0]
+  'dndOmegadz':
+    1: 11408.1
+    2: 8518.2
+    3: 6642.6
+    4: 3398.85
+    5: 630.15
+    6: 323.1
+  sp_bias_sample: 'g'
+  sp_bias_model: 'linear_log'
+  sp_bias_root: 'lnb'
+  sp_bias_parametrization:
+    linear:
+      bg_1: 1.49
+      bg_2: 1.67
+      bg_3: 1.85
+      bg_4: 2.12
+      bg_5: 2.7
+      bg_6: 3.2
+    linear_log:
+      lnbg_1: 0.39878
+      lnbg_2: 0.51282
+      lnbg_3: 0.61519
+      lnbg_4: 0.75142
+      lnbg_5: 0.99325
+      lnbg_6: 1.16315
+  shot_noise_model: 'constant'
+  shot_noise_parametrization:
+    constant:
+      Ps_1: 0.0
+      Ps_2: 0.0
+      Ps_3: 0.0
+      Ps_4: 0.0
+      Ps_5: 0.0
+      Ps_6: 0.0

@@ -454,7 +454,7 @@ def init(
     ##############################
 
     # Add additional surveys here
-    available_survey_names = ["Euclid", "SKAO", "DESI", "Planck", "Rubin"]
+    available_survey_names = ["Euclid", "SKAO", "DESI", "Planck", "Rubin", "Roman"]
 
     other_specs_dir = os.path.join(
         os.path.dirname(os.path.realpath(__file__)), "other_survey_specifications"
@@ -560,7 +560,7 @@ def init(
     photoTaken = False
     specificationsf = dict()
 
-    if "Euclid" in surveyName:
+    if "Euclid" in surveyName or "Roman" in surveyName:
         surveyNameSpectro = settings.get("survey_name_spectro")
         if surveyNameSpectro:
             specificationsf1 = create_sp_dict(settings["specs_dir"], surveyNameSpectro)
