@@ -424,7 +424,8 @@ class SpectroCov:
         float, numpy.ndarray
             The effective volume for a given wavenumber, angle and redshift
         """
-        print("Entering veff_XC term")
+        if self.feed_lvl > 2:
+            print("Entering veff_XC term")
         # when calling this function, this is the XC spectrum
         # the si, sj indices will be overwritten by the self.bias_samples in the observed_P_Ig function
         pobs_Ig = self.pk_obs.observed_P_ij(zi, k, mu, si="I", sj="g")
@@ -516,11 +517,12 @@ class SpectroDerivs:
                                         number indicating the verbosity of the output. Higher numbers mean more output
 
         """
-        print("Computing derivatives of Galaxy Clustering Spectro")
         if configuration is None:
             self.config = cfg
         else:
             self.config = configuration
+        if self.config.settings["feedback"] > 0:
+            print("Computing derivatives of Galaxy Clustering Spectro")
         self.observables = fiducial_spectro_obj.observables
         self.bias_samples = bias_samples
         self.fiducial_cosmopars = fiducial_spectro_obj.fiducial_cosmopars
@@ -666,7 +668,8 @@ class SpectroDerivs:
         compute_derivs = True
         if compute_derivs:
             tder1 = time()
-            print(">> Computing Derivs >>")
+            if self.feed_lvl > 0:
+                print(">> Computing Derivs >>")
             derivs = compute_derivatives(
                 observable=self.get_obs,
                 fiducial=self.fiducial_allpars,

@@ -308,8 +308,9 @@ class ComputeGalSpectro:
                         upt.debug_print("Fiducial cosmology from input arguments raised an error")
                         raise
             except BaseException:
-                print(" >>>>> Fiducial cosmology could not be loaded, recomputing....")
-                print(" **** In ComputeGalSpectro: Calculating fiducial cosmology...")
+                if self.feed_lvl > 0:
+                    print(" >>>>> Fiducial cosmology could not be loaded, recomputing....")
+                    print(" **** In ComputeGalSpectro: Calculating fiducial cosmology...")
                 self.fiducialcosmo = cosmology.cosmo_functions(
                     self.fiducial_cosmopars, self.config.input_type, configuration=self.config
                 )

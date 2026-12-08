@@ -26,6 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The eNLA luminosity-ratio interpolation (`Nuisance.luminosity_ratio`) no longer raises outside
   the tabulated range (0.001 to 4.1); it clamps to the end values. Previously any photometric
   survey with a last bin edge above z = 3.1 failed, because the IA grid extends one unit beyond it.
+- Spectroscopic (GCsp) Fisher runs no longer print progress messages at `feedback = 0`: the
+  "Computing derivatives", "Computing Derivs" and "Fiducial cosmology could not be loaded" prints
+  in `spectro_cov.py` and `spectro_obs.py` are gated on `feedback > 0`, and "Entering veff_XC term"
+  on `feedback > 2`, as the photometric code already does.
 
 ## [v2.1.0](https://github.com/santiagocasas/cosmicjellyfish/releases/tag/v2.1.0) - 2026-11-27
 

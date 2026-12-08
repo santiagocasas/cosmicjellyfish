@@ -116,6 +116,7 @@ CASES: dict[str, ForecastCase] = {
         },
         note="2415 deg2, 8 bins, n_eff 41.3 arcmin^-2; no Dz/m systematics yet",
     ),
+    # k range (kmin_GCsp, kmax_GCsp) is set in Roman-Spectroscopic-HLSS-Wang22.yaml
     "roman-spectro": ForecastCase(
         name="roman-spectro",
         label="Roman HLSS Wang22 (GCsp)",
@@ -137,7 +138,7 @@ CASES: dict[str, ForecastCase] = {
             "survey_name_photo": False,
         },
         specifications=dict(MATCHED_K_EUCLID),
-        note="Roman HLSS with the Euclid-ISTF-Pessimistic kmin and kmax (Wang22 file: kmin 0.02)",
+        note="Roman HLSS with the Euclid-ISTF-Pessimistic k range (overrides the Wang22 YAML)",
     ),
     "euclid-photo-ell4000": ForecastCase(
         name="euclid-photo-ell4000",
