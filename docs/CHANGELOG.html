@@ -519,6 +519,14 @@
 and this project adheres to <a class="reference external" href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>.</p>
 <section id="unreleased">
 <h2>Unreleased<a class="headerlink" href="#unreleased" title="Link to this heading">#</a></h2>
+<section id="fixed">
+<h3>Fixed<a class="headerlink" href="#fixed" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p>The eNLA luminosity-ratio interpolation (<code class="docutils literal notranslate"><span class="pre">Nuisance.luminosity_ratio</span></code>) no longer raises outside
+the tabulated range (0.001 to 4.1); it clamps to the end values. Previously any photometric
+survey with a last bin edge above z = 3.1 failed, because the IA grid extends one unit beyond it.</p></li>
+</ul>
+</section>
 </section>
 <section id="v2-1-0-2026-11-27">
 <h2><a class="reference external" href="https://github.com/santiagocasas/cosmicjellyfish/releases/tag/v2.1.0">v2.1.0</a> - 2026-11-27<a class="headerlink" href="#v2-1-0-2026-11-27" title="Link to this heading">#</a></h2>
@@ -593,8 +601,8 @@ galaxy-clustering and intensity-mapping probes. At the previous <code class="doc
 errors were under-converged by 20-38%; the photometric probes are unchanged.</p></li>
 </ul>
 </section>
-<section id="fixed">
-<h3>Fixed<a class="headerlink" href="#fixed" title="Link to this heading">#</a></h3>
+<section id="id1">
+<h3>Fixed<a class="headerlink" href="#id1" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p>The reference LCDM spectrum used by the f(R) boosts keeps the shared inputs of the resolved
 f(R) run, including parameters set only in the <code class="docutils literal notranslate"><span class="pre">HuSawicki</span></code> CLASS section (for example
@@ -653,8 +661,8 @@ producers no longer write and stopped before creating the combined Fisher.</p></
 </section>
 <section id="v2-0-0-2026-11-12">
 <h2><a class="reference external" href="https://github.com/santiagocasas/cosmicjellyfish/releases/tag/v2.0.0">v2.0.0</a> - 2026-11-12<a class="headerlink" href="#v2-0-0-2026-11-12" title="Link to this heading">#</a></h2>
-<section id="id1">
-<h3>Fixed<a class="headerlink" href="#id1" title="Link to this heading">#</a></h3>
+<section id="id2">
+<h3>Fixed<a class="headerlink" href="#id2" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p>The <code class="docutils literal notranslate"><span class="pre">Release</span></code> job in the <code class="docutils literal notranslate"><span class="pre">Main</span></code> workflow now generates the release notes through <code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">run</span></code>,
 so <code class="docutils literal notranslate"><span class="pre">release_notes.py</span></code> finds the <code class="docutils literal notranslate"><span class="pre">packaging</span></code> module installed in the project environment.
@@ -664,8 +672,8 @@ Previously it used the system Python and failed after the <code class="docutils 
 </section>
 <section id="v2-0-0rc2-2026-11-11">
 <h2><a class="reference external" href="https://github.com/santiagocasas/cosmicjellyfish/releases/tag/v2.0.0rc2">v2.0.0rc2</a> - 2026-11-11<a class="headerlink" href="#v2-0-0rc2-2026-11-11" title="Link to this heading">#</a></h2>
-<section id="id2">
-<h3>Fixed<a class="headerlink" href="#id2" title="Link to this heading">#</a></h3>
+<section id="id3">
+<h3>Fixed<a class="headerlink" href="#id3" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p>Replaced the invalid <code class="docutils literal notranslate"><span class="pre">Topic</span> <span class="pre">::</span> <span class="pre">Scientific/Engineering</span> <span class="pre">::</span> <span class="pre">Cosmology</span></code> trove classifier, which
 made TestPyPI reject the <code class="docutils literal notranslate"><span class="pre">v2.0.0rc1</span></code> upload, with valid Astronomy, Physics, Information
@@ -678,8 +686,8 @@ Beta. The version is bumped to <code class="docutils literal notranslate"><span 
 </section>
 <section id="v2-0-0rc1-2026-11-11">
 <h2><a class="reference external" href="https://github.com/santiagocasas/cosmicjellyfish/releases/tag/v2.0.0rc1">v2.0.0rc1</a> - 2026-11-11<a class="headerlink" href="#v2-0-0rc1-2026-11-11" title="Link to this heading">#</a></h2>
-<section id="id3">
-<h3>Added<a class="headerlink" href="#id3" title="Link to this heading">#</a></h3>
+<section id="id4">
+<h3>Added<a class="headerlink" href="#id4" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">scripts/maintenance/release/release.sh</span></code> rewritten as a guarded, step-by-step release helper:
 it requires a clean, up-to-date <code class="docutils literal notranslate"><span class="pre">main</span></code>, checks that the tag does not exist and that
@@ -702,8 +710,8 @@ no JAX extras) and nothing used it; <code class="docutils literal notranslate"><
 <code class="docutils literal notranslate"><span class="pre">pip</span></code>/<code class="docutils literal notranslate"><span class="pre">uv</span></code>, and <code class="docutils literal notranslate"><span class="pre">environment.yml</span></code> covers conda.</p></li>
 </ul>
 </section>
-<section id="id4">
-<h3>Changed<a class="headerlink" href="#id4" title="Link to this heading">#</a></h3>
+<section id="id5">
+<h3>Changed<a class="headerlink" href="#id5" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p>Survey forecast comparison tables, figures and the SKAO cross-check now use a 0.2%
 relative finite-difference step. A step scan showed that the spectroscopic (GCsp)
@@ -724,8 +732,8 @@ Trusted Publishing: <code class="docutils literal notranslate"><span class="pre"
 PyPI, replacing the stored-password <code class="docutils literal notranslate"><span class="pre">twine</span> <span class="pre">upload</span></code>.</p></li>
 </ul>
 </section>
-<section id="id5">
-<h3>Fixed<a class="headerlink" href="#id5" title="Link to this heading">#</a></h3>
+<section id="id6">
+<h3>Fixed<a class="headerlink" href="#id6" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p>Survey validation review follow-up. <code class="docutils literal notranslate"><span class="pre">SpectroCov</span></code> now uses the probe-appropriate sky
 fraction for the survey volume (<code class="docutils literal notranslate"><span class="pre">fsky_IM</span></code> for intensity mapping, the overlap for a
@@ -998,26 +1006,29 @@ Change <code class="docutils literal notranslate"><span class="pre">is</span> <s
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#unreleased">Unreleased</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#v2-1-0-2026-11-27">v2.1.0 - 2026-11-27</a><ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#added">Added</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#changed">Changed</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#unreleased">Unreleased</a><ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#fixed">Fixed</a></li>
 </ul>
 </li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#v2-0-0-2026-11-12">v2.0.0 - 2026-11-12</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#v2-1-0-2026-11-27">v2.1.0 - 2026-11-27</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#added">Added</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#changed">Changed</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id1">Fixed</a></li>
 </ul>
 </li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#v2-0-0rc2-2026-11-11">v2.0.0rc2 - 2026-11-11</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#v2-0-0-2026-11-12">v2.0.0 - 2026-11-12</a><ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id2">Fixed</a></li>
 </ul>
 </li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#v2-0-0rc2-2026-11-11">v2.0.0rc2 - 2026-11-11</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id3">Fixed</a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#v2-0-0rc1-2026-11-11">v2.0.0rc1 - 2026-11-11</a><ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id3">Added</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id4">Added</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#removed">Removed</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id4">Changed</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id5">Fixed</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id5">Changed</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id6">Fixed</a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#v1-3-1">v1.3.1</a></li>

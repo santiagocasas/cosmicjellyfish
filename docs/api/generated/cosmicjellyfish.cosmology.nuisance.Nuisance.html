@@ -879,6 +879,8 @@ If the luminosity ratio file cannot be loaded, returns a function that always re
 </dl>
 </li>
 <li><p>Uses linear interpolation between data points</p></li>
+<li><p>Outside the tabulated range (0.001 &lt;= z &lt;= 4.1) the end values are used, so surveys with
+bins reaching z &gt; 3.1 (the IA grid extends one unit beyond the last bin edge) do not fail</p></li>
 </ul>
 </dd></dl>
 
