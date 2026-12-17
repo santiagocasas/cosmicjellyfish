@@ -65,7 +65,8 @@ def Tsys_func(T):
     return Tsys_mK
 
 def P_noise_21(z, fsky_IM, f_21, t_tot, comoving_z, H, Tsys, temp, alpha, beta):
-    """Compute the shotnoise of the 21 centimeter intensity mapping probe
+    """
+    Compute the shotnoise of the 21 centimeter intensity mapping probe
     """
     pref = (2 * jnp.pi * fsky_IM) / (f_21 * t_tot)
     cosmo =  ((1 + z) ** 2 * comoving_z ** 2) / H
@@ -92,6 +93,26 @@ def veff(P_obs, n):
     prefactor = 1 / (8 * (jnp.pi**2))
     covterm = prefactor * jnp.power(npobs / (1 + npobs), 2)
     return covterm
+
+def veff_II(P_obs_II, P_noisy, zi, z_min, z_max):
+    """
+    calculate the effective volume entering the covariance of the line intensity mapping probe
+    """
+    prefactor = 1 / (8 * (jnp.pi**2))
+    covterm = prefactor * (P_obs_II / P_noisy) ** 2
+    inside = (zi >= z_min) & (zi <= z_max)
+    return jnp.where(inside, covterm, jnp.zeros_like(covterm))
+
+def veff_Ig(pobs_Ig, pnoisy_gg, pnoisy_II, pnoisy_Ig, zi, z_min, z_max):
+    """
+    calculate the effective volume entering the covariance of the cross correlation of galaxy clustering and intensity mapping
+    """
+    prefactor = 1 / (4 * (jnp.pi**2))
+    term = pobs_Ig**2 / (pnoisy_gg * pnoisy_II + pnoisy_Ig * pnoisy_Ig)
+    covterm = prefactor * term
+    inside = (zi >= z_min) & (zi <= z_max)
+    return jnp.where(inside, covterm, jnp.zeros_like(covterm))
+                            
 
 @jax.jit
 def cov(P_obs, dz, dnz, fsky, zi, zj, di, dj, k):
@@ -190,15 +211,29 @@ class SpectroCov:
             else:
                 self.pk_obs = fiducial_specobs
 
-            self.z_bins = jnp.array(self.pk_obs.nuisance.gcsp_zbins())
-            self.z_bin_mids = jnp.array(self.pk_obs.nuisance.gcsp_zbins_mids())
-            self.dz = jnp.diff(self.z_bins)
-            self.dnz = jnp.array(self.pk_obs.nuisance.gcsp_dndz())
-            self.z_lo = self.z_bins[:-1]
-            self.z_hi = self.z_bins[1:]
-            self.d_lo = jnp.array([self.pk_obs.fiducialcosmo.angdist(z) for z in self.z_lo])
-            self.d_hi = jnp.array([self.pk_obs.fiducialcosmo.angdist(z) for z in self.z_hi])
-            self.Tsys = jnp.array(self.Tsys_interp(z))
+            if "GCsp" in self.pk_obs.observables:
+                self.z_bins = jnp.array(self.pk_obs.nuisance.gcsp_zbins())
+                self.z_bin_mids = jnp.array(self.pk_obs.nuisance.gcsp_zbins_mids())
+                self.dz = jnp.diff(self.z_bins)
+                self.dnz = jnp.array(self.pk_obs.nuisance.gcsp_dndz())
+                self.z_lo = self.z_bins[:-1]
+                self.z_hi = self.z_bins[1:]
+                self.d_lo = jnp.array([self.pk_obs.fiducialcosmo.angdist(z) for z in self.z_lo])
+                self.d_hi = jnp.array([self.pk_obs.fiducialcosmo.angdist(z) for z in self.z_hi])
+                if "IM" not in self.pk_obs.observables:
+                    self.global_z_bin_mids = self.z_bin_mids
+                    self.global_z_bins = self.z_bins
+            fsky_im = float(self.config.specs.get("fsky_IM", 0.0) or 0.0)
+            if "IM" in self.pk_obs.observables:
+                self.IM_z_bins = jnp.array(self.pk_obs.nuisance.IM_zbins)
+                self.IM_z_bin_mids = jnp.array(self.pk_obs.nuisance.IM_zbins_mids)
+                self.Tsys_interp = self.pk_obs.nuisance.IM_THI_noise()
+                self.Tsys = jnp.array([Tsys_func(self.Tsys_interp(z)) for z in self.IM_z_bin_mids])
+                self.comoving = jnp.array([self.pk_obs.fiducialcosmo.comoving(z) for z in self.IM_z_bin_mids])
+                self.Hubble = jnp.array([self.pk_obs.fiducialcosmo.Hubble(z) for z in self.IM_z_bin_mids])
+
+    
+    
 
     def compute_cov(self, p_obs, k):
         """
@@ -207,7 +242,7 @@ class SpectroCov:
         Parameters
         ----------
         p_obs : jax.numpy.ndarray
-            The observed power spectrum
+            The observed power spectrum 
         k : jax.numpy.ndarray
             The wavenumber
             
