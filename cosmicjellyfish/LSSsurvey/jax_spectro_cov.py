@@ -4,9 +4,7 @@ from functools import partial
 
 import cosmicjellyfish.configs.config as cfg
 import cosmicjellyfish.LSSsurvey.spectro_obs as spec_obs
-from cosmicjellyfish.fishermatrix.derivatives import compute_derivatives
 from cosmicjellyfish.utilities.utils import physmath as upm
-from cosmicjellyfish.utilities.utils import printing as upt
 
 def volume_bin(zi, zj, di, dj):
     """
@@ -19,9 +17,9 @@ def volume_bin(zi, zj, di, dj):
     zj : float, jax.numpy.ndarray
         Redshift of the outer sphere
     di : float, jax.numpy.ndarray
-        Comoving distance at the inner redshift
+        angular diameter distance at the inner redshift
     dj : float, jax.numpy.ndarray
-        Comoving distance at the outer redshift
+        angular diameter distance at the outer redshift
     Returns
     -------
     float, jax.numpy.ndarray
@@ -53,7 +51,7 @@ def n_density(dz, dnz, V_bin):
     Calculate the comoving number density of the probe
     """    
     ndens = (dnz * dz) / V_bin
-    return ndens
+    return upm.areasky() * ndens  ## multiply with the full sky area in degrees
 
 def Tsys_func(T):
     """
@@ -70,7 +68,7 @@ def P_noise_21(z, fsky_IM, f_21, t_tot, comoving_z, H, Tsys, temp, alpha, beta):
     """
     pref = (2 * jnp.pi * fsky_IM) / (f_21 * t_tot)
     cosmo =  ((1 + z) ** 2 * comoving_z ** 2) / H
-    T_term = Tsys / temp
+    T_term = (Tsys / temp)**2
     noise = pref * cosmo * T_term * (alpha / beta**2)
     return noise
 
@@ -113,7 +111,6 @@ def veff_Ig(pobs_Ig, pnoisy_gg, pnoisy_II, pnoisy_Ig, zi, z_min, z_max):
     inside = (zi >= z_min) & (zi <= z_max)
     return jnp.where(inside, covterm, jnp.zeros_like(covterm))
                             
-
 @jax.jit
 def cov(P_obs, dz, dnz, fsky, zi, zj, di, dj, k):
     """
@@ -127,9 +124,6 @@ def cov(P_obs, dz, dnz, fsky, zi, zj, di, dj, k):
     prefactor = 2 * (2 * jnp.pi) ** 3
     cov = (prefactor / veffS) * jnp.power(P_obs, 2) * jnp.power(k, -3)
     return cov
-
-
-
 
 
 
@@ -220,10 +214,11 @@ class SpectroCov:
                 self.z_hi = self.z_bins[1:]
                 self.d_lo = jnp.array([self.pk_obs.fiducialcosmo.angdist(z) for z in self.z_lo])
                 self.d_hi = jnp.array([self.pk_obs.fiducialcosmo.angdist(z) for z in self.z_hi])
+                self.inter_z_bin_mids = jnp.array(self.z_bin_mids)
+                self.inter_z_bins = jnp.array(self.z_bins)
                 if "IM" not in self.pk_obs.observables:
                     self.global_z_bin_mids = self.z_bin_mids
                     self.global_z_bins = self.z_bins
-            fsky_im = float(self.config.specs.get("fsky_IM", 0.0) or 0.0)
             if "IM" in self.pk_obs.observables:
                 self.IM_z_bins = jnp.array(self.pk_obs.nuisance.IM_zbins)
                 self.IM_z_bin_mids = jnp.array(self.pk_obs.nuisance.IM_zbins_mids)
@@ -231,7 +226,91 @@ class SpectroCov:
                 self.Tsys = jnp.array([Tsys_func(self.Tsys_interp(z)) for z in self.IM_z_bin_mids])
                 self.comoving = jnp.array([self.pk_obs.fiducialcosmo.comoving(z) for z in self.IM_z_bin_mids])
                 self.Hubble = jnp.array([self.pk_obs.fiducialcosmo.Hubble(z) for z in self.IM_z_bin_mids])
+                self.f_21 = jnp.array(self.pk_obs.f_21)
+                self.t_tot = jnp.array(self.pk_obs.t_tot)
+                self.alpha = jnp.array(self.pk_obs.alpha_SD())
+                self.inter_z_bin_mids =  jnp.array(self.IM_z_bin_mids)
+                self.inter_z_bins =  jnp.array(self.IM_z_bins)
+                if "GCsp" not in self.pk_obs.observables:
+                    self.global_z_bin_mids = self.IM_z_bin_mids
+                    self.global_z_bins = self.IM_z_bins
+            if "GCsp" in self.pk_obs.observables and "IM" in self.pk_obs.observables:
+                self.global_z_bin_mids = jnp.union1d(self.z_bin_mids, self.IM_z_bin_mids)
+                self.global_z_bins = jnp.union1d(self.z_bins, self.IM_z_bins)
+                ## overlapping z bins
+                self.inter_z_bin_mids = jnp.intersect1d(self.z_bin_mids, self.IM_z_bin_mids)
+                self.inter_z_bins = jnp.intersect1d(self.z_bins, self.IM_z_bins)
+            if hasattr(self, "inter_z_bin_mids"):
+                self._set_shared_bins()
+            # The comoving volume is set by the probe that bounds it. For an
+            # intensity-mapping-only forecast that is the IM footprint, not the spectroscopic
+            # one that may also be loaded by the survey block; for a cross-spectrum it is the
+            # sky observed by both probes. The cross-spectrum sky fraction can be given
+            # explicitly with ``fsky_cross``; without it we use min(fsky_spectro, fsky_IM),
+            # which is only exact when the smaller footprint is contained in the larger one.
+            fsky_im = float(self.config.specs.get("fsky_IM", 0.0) or 0.0)
+            self.fsky_cross_assumed_nested = False
+            if "IM" in self.pk_obs.observables and "GCsp" in self.pk_obs.observables:
+                nested = min(self.fsky_spectro, fsky_im) if fsky_im > 0 else self.fsky_spectro
+                fsky_cross = self.config.specs.get("fsky_cross")
+                if fsky_cross is None:
+                    self.fsky_volume = nested
+                    self.fsky_cross_assumed_nested = True
+                else:
+                    fsky_cross = float(fsky_cross)
+                    if not 0.0 < fsky_cross <= nested * (1.0 + 1.0e-12):
+                        raise ValueError(
+                            "fsky_cross must be positive and no larger than the nested "
+                            f"footprint min(fsky_spectro, fsky_IM) = {nested}, got {fsky_cross}"
+                        )
+                    self.fsky_volume = fsky_cross
+            elif "IM" in self.pk_obs.observables:
+                self.fsky_volume = fsky_im if fsky_im > 0 else self.fsky_spectro
+            else:
+                self.fsky_volume = self.fsky_spectro    
+    def _set_shared_bins(self):
+        """Resolve every bin of ``inter_z_bin_mids`` to its own edges and galaxy-array index.
 
+        ``inter_z_bin_mids`` holds the bins that both probes share. When the galaxy and the
+        intensity-mapping grids differ in extent, the position of a shared bin in that array is
+        not its position in the union of the edges (``global_z_bins``) or in the galaxy arrays
+        (``dnz``, ``dz_bins``). Looking each shared bin up by its midpoint gives the volume and
+        the galaxy density of the right redshift interval. For identical grids the lookup is
+        the identity, so the results do not change.
+    
+        Sets ``inter_bin_edges`` (the ``(lo, hi)`` edges of each shared bin) and
+        ``inter_gal_index`` (its index in the galaxy arrays, ``None`` without ``GCsp``).
+    
+        Raises
+        ------
+        ValueError
+            If the galaxy and intensity-mapping bins that share a midpoint do not share their
+            edges. Combining different intervals would need a rebinning that is not implemented.
+        """
+        has_gc = "GCsp" in self.pk_obs.observables
+        has_im = "IM" in self.pk_obs.observables
+        if has_gc:
+            edges, mids = jnp.asarray(self.z_bins), jnp.asarray(self.z_bin_mids)
+        else:
+            edges, mids = jnp.asarray(self.IM_z_bins), jnp.asarray(self.IM_z_bin_mids)
+        self.inter_bin_edges = []
+        self.inter_gal_index = []
+        for zmid in self.inter_z_bin_mids:
+            index = int(jnp.argmin(jnp.abs(mids - zmid)))
+            lo, hi = float(edges[index]), float(edges[index + 1])
+            if has_gc and has_im:
+                im_mids = jnp.asarray(self.IM_z_bin_mids)
+                im_index = int(jnp.argmin(jnp.abs(im_mids - zmid)))
+                im_lo, im_hi = self.IM_z_bins[im_index], self.IM_z_bins[im_index + 1]
+                if not (jnp.isclose(lo, im_lo) and jnp.isclose(hi, im_hi)):
+                    raise ValueError(
+                        f"galaxy bin [{lo:g}, {hi:g}] and intensity-mapping bin "
+                        f"[{im_lo:g}, {im_hi:g}] share the midpoint {zmid:g} but not their "
+                        "edges; the cross and joint analyses need identical bins where the "
+                        "two surveys overlap"
+                    )
+            self.inter_bin_edges.append((lo, hi))
+            self.inter_gal_index.append(index if has_gc else None)
     
     
 
@@ -251,5 +330,5 @@ class SpectroCov:
         jax.numpy.ndarray
             The resulting covariance
         """
-        covariance = cov(P_obs=p_obs,dz=self.dz,dnz=self.dnz,fsky=self.fsky_spectro,zi=self.z_lo,zj=self.z_hi,di=self.d_lo,dj=self.d_hi,k=k)
+        covariance = cov(P_obs=p_obs,dz=self.dz,dnz=self.dnz,fsky=self.fsky_volume,zi=self.z_lo,zj=self.z_hi,di=self.d_lo,dj=self.d_hi,k=k)
         return covariance
